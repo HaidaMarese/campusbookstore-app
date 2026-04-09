@@ -38,46 +38,64 @@ def admin_required(f):
 @app.route("/")
 def index():
     conn = get_connection()
+
+    if conn is None:
+        return """
+        <h2>CampusBookstore App</h2>
+        <p>Database not available (Render demo mode).</p>
+        <p>The application UI was deployed successfully, but the database is not connected in the cloud yet.</p>
+        """
+
     cursor = conn.cursor(dictionary=True)
 
-    search = request.args.get("search", "").strip()
+    try:
+        search = request.args.get("search", "").strip()
 
-    cursor.execute("SELECT * FROM students ORDER BY student_id")
-    students = cursor.fetchall()
+        cursor.execute("SELECT * FROM students ORDER BY student_id")
+        students = cursor.fetchall()
 
-    if search:
-        cursor.execute("""
-            SELECT b.book_id, b.title, b.author, b.price, b.stock, b.seller_id,
-                   s.name AS seller_name
-            FROM books b
-            JOIN students s ON b.seller_id = s.student_id
-            WHERE b.title LIKE %s OR b.author LIKE %s
-            ORDER BY b.book_id
-        """, (f"%{search}%", f"%{search}%"))
-    else:
-        cursor.execute("""
-            SELECT b.book_id, b.title, b.author, b.price, b.stock, b.seller_id,
-                   s.name AS seller_name
-            FROM books b
-            JOIN students s ON b.seller_id = s.student_id
-            ORDER BY b.book_id
-        """)
+        if search:
+            cursor.execute("""
+                SELECT b.book_id, b.title, b.author, b.price, b.stock, b.seller_id,
+                       s.name AS seller_name
+                FROM books b
+                JOIN students s ON b.seller_id = s.student_id
+                WHERE b.title LIKE %s OR b.author LIKE %s
+                ORDER BY b.book_id
+            """, (f"%{search}%", f"%{search}%"))
+        else:
+            cursor.execute("""
+                SELECT b.book_id, b.title, b.author, b.price, b.stock, b.seller_id,
+                       s.name AS seller_name
+                FROM books b
+                JOIN students s ON b.seller_id = s.student_id
+                ORDER BY b.book_id
+            """)
 
-    books = cursor.fetchall()
+        books = cursor.fetchall()
 
-    cursor.close()
-    conn.close()
+        return render_template("index.html", students=students, books=books, search=search)
 
-    return render_template("index.html", students=students, books=books, search=search)
+    except Exception as e:
+        return f"Error loading homepage: {e}"
+
+    finally:
+        cursor.close()
+        conn.close()
 
 
 @app.route("/buy", methods=["POST"])
 def buy_book():
+    conn = get_connection()
+
+    if conn is None:
+        flash("Database not available. Purchase is disabled in Render demo mode.", "danger")
+        return redirect(url_for("index"))
+
     buyer_id = int(request.form["buyer_id"])
     book_id = int(request.form["book_id"])
     quantity = int(request.form.get("quantity", 1))
 
-    conn = get_connection()
     conn.start_transaction()
     cursor = conn.cursor(dictionary=True)
 
@@ -197,47 +215,69 @@ def buy_book():
 @login_required
 def history():
     conn = get_connection()
+
+    if conn is None:
+        return """
+        <h2>Transaction History</h2>
+        <p>Database not available (Render demo mode).</p>
+        """
+
     cursor = conn.cursor(dictionary=True)
 
-    cursor.execute("""
-        SELECT t.log_id, t.student_id, s.name, t.action_type, t.amount, t.log_time, t.notes
-        FROM transaction_log t
-        JOIN students s ON t.student_id = s.student_id
-        ORDER BY t.log_time DESC
-    """)
-    logs = cursor.fetchall()
+    try:
+        cursor.execute("""
+            SELECT t.log_id, t.student_id, s.name, t.action_type, t.amount, t.log_time, t.notes
+            FROM transaction_log t
+            JOIN students s ON t.student_id = s.student_id
+            ORDER BY t.log_time DESC
+        """)
+        logs = cursor.fetchall()
 
-    cursor.close()
-    conn.close()
+        return render_template("history.html", logs=logs)
 
-    return render_template("history.html", logs=logs)
+    except Exception as e:
+        return f"Error loading history page: {e}"
+
+    finally:
+        cursor.close()
+        conn.close()
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        conn = get_connection()
+
+        if conn is None:
+            flash("Database not available. Login is disabled in Render demo mode.", "danger")
+            return redirect(url_for("login"))
+
         username = request.form["username"].strip()
         password = request.form["password"].strip()
 
-        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
-        cursor.execute("""
-            SELECT * FROM users
-            WHERE username = %s AND password = %s
-        """, (username, password))
-        user = cursor.fetchone()
+        try:
+            cursor.execute("""
+                SELECT * FROM users
+                WHERE username = %s AND password = %s
+            """, (username, password))
+            user = cursor.fetchone()
 
-        cursor.close()
-        conn.close()
+            if user:
+                session["user"] = user["username"]
+                session["role"] = user["role"]
+                flash(f"Welcome, {user['username']}!", "success")
+                return redirect(url_for("index"))
+            else:
+                flash("Invalid login credentials.", "danger")
 
-        if user:
-            session["user"] = user["username"]
-            session["role"] = user["role"]
-            flash(f"Welcome, {user['username']}!", "success")
-            return redirect(url_for("index"))
-        else:
-            flash("Invalid login credentials.", "danger")
+        except Exception as e:
+            flash(f"Login failed: {str(e)}", "danger")
+
+        finally:
+            cursor.close()
+            conn.close()
 
     return render_template("login.html")
 
@@ -253,64 +293,76 @@ def logout():
 @admin_required
 def admin():
     conn = get_connection()
+
+    if conn is None:
+        return """
+        <h2>Admin Dashboard</h2>
+        <p>Database not available (Render demo mode).</p>
+        """
+
     cursor = conn.cursor(dictionary=True)
 
-    cursor.execute("SELECT * FROM students ORDER BY student_id")
-    students = cursor.fetchall()
+    try:
+        cursor.execute("SELECT * FROM students ORDER BY student_id")
+        students = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT b.book_id, b.title, b.author, b.price, b.stock, s.name AS seller_name
-        FROM books b
-        JOIN students s ON b.seller_id = s.student_id
-        ORDER BY b.book_id
-    """)
-    books = cursor.fetchall()
+        cursor.execute("""
+            SELECT b.book_id, b.title, b.author, b.price, b.stock, s.name AS seller_name
+            FROM books b
+            JOIN students s ON b.seller_id = s.student_id
+            ORDER BY b.book_id
+        """)
+        books = cursor.fetchall()
 
-    cursor.execute("SELECT * FROM orders ORDER BY order_date DESC")
-    orders = cursor.fetchall()
+        cursor.execute("SELECT * FROM orders ORDER BY order_date DESC")
+        orders = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT t.log_id, s.name, t.action_type, t.amount, t.log_time, t.notes
-        FROM transaction_log t
-        JOIN students s ON t.student_id = s.student_id
-        ORDER BY t.log_time DESC
-    """)
-    logs = cursor.fetchall()
+        cursor.execute("""
+            SELECT t.log_id, s.name, t.action_type, t.amount, t.log_time, t.notes
+            FROM transaction_log t
+            JOIN students s ON t.student_id = s.student_id
+            ORDER BY t.log_time DESC
+        """)
+        logs = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT name, balance
-        FROM students
-        ORDER BY student_id
-    """)
-    balance_rows = cursor.fetchall()
+        cursor.execute("""
+            SELECT name, balance
+            FROM students
+            ORDER BY student_id
+        """)
+        balance_rows = cursor.fetchall()
 
-    cursor.execute("""
-        SELECT title, stock
-        FROM books
-        ORDER BY book_id
-    """)
-    stock_rows = cursor.fetchall()
+        cursor.execute("""
+            SELECT title, stock
+            FROM books
+            ORDER BY book_id
+        """)
+        stock_rows = cursor.fetchall()
 
-    student_names = [row["name"] for row in balance_rows]
-    student_balances = [float(row["balance"]) for row in balance_rows]
+        student_names = [row["name"] for row in balance_rows]
+        student_balances = [float(row["balance"]) for row in balance_rows]
 
-    book_titles = [row["title"] for row in stock_rows]
-    book_stocks = [int(row["stock"]) for row in stock_rows]
+        book_titles = [row["title"] for row in stock_rows]
+        book_stocks = [int(row["stock"]) for row in stock_rows]
 
-    cursor.close()
-    conn.close()
+        return render_template(
+            "admin.html",
+            students=students,
+            books=books,
+            orders=orders,
+            logs=logs,
+            student_names=student_names,
+            student_balances=student_balances,
+            book_titles=book_titles,
+            book_stocks=book_stocks
+        )
 
-    return render_template(
-        "admin.html",
-        students=students,
-        books=books,
-        orders=orders,
-        logs=logs,
-        student_names=student_names,
-        student_balances=student_balances,
-        book_titles=book_titles,
-        book_stocks=book_stocks
-    )
+    except Exception as e:
+        return f"Error loading admin dashboard: {e}"
+
+    finally:
+        cursor.close()
+        conn.close()
 
 
 if __name__ == "__main__":
