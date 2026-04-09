@@ -10,6 +10,13 @@ app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "devsecret")
 
 
+def render_demo_mode(page_title="CampusBookstore Demo Mode"):
+    return render_template(
+        "demo_mode.html",
+        page_title=page_title
+    )
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -40,11 +47,7 @@ def index():
     conn = get_connection()
 
     if conn is None:
-        return """
-        <h2>CampusBookstore App</h2>
-        <p>Database not available (Render demo mode).</p>
-        <p>The application UI was deployed successfully, but the database is not connected in the cloud yet.</p>
-        """
+        return render_demo_mode("CampusBookstore Demo Mode")
 
     cursor = conn.cursor(dictionary=True)
 
@@ -77,7 +80,8 @@ def index():
         return render_template("index.html", students=students, books=books, search=search)
 
     except Exception as e:
-        return f"Error loading homepage: {e}"
+        flash(f"Error loading homepage: {e}", "danger")
+        return render_demo_mode("CampusBookstore Demo Mode")
 
     finally:
         cursor.close()
@@ -89,7 +93,7 @@ def buy_book():
     conn = get_connection()
 
     if conn is None:
-        flash("Database not available. Purchase is disabled in Render demo mode.", "danger")
+        flash("Database not available. Purchase is disabled in demo mode.", "danger")
         return redirect(url_for("index"))
 
     buyer_id = int(request.form["buyer_id"])
@@ -217,10 +221,7 @@ def history():
     conn = get_connection()
 
     if conn is None:
-        return """
-        <h2>Transaction History</h2>
-        <p>Database not available (Render demo mode).</p>
-        """
+        return render_demo_mode("Transaction History - Demo Mode")
 
     cursor = conn.cursor(dictionary=True)
 
@@ -236,7 +237,8 @@ def history():
         return render_template("history.html", logs=logs)
 
     except Exception as e:
-        return f"Error loading history page: {e}"
+        flash(f"Error loading history page: {e}", "danger")
+        return render_demo_mode("Transaction History - Demo Mode")
 
     finally:
         cursor.close()
@@ -249,7 +251,7 @@ def login():
         conn = get_connection()
 
         if conn is None:
-            flash("Database not available. Login is disabled in Render demo mode.", "danger")
+            flash("Database not available. Login is disabled in demo mode.", "danger")
             return redirect(url_for("login"))
 
         username = request.form["username"].strip()
@@ -295,10 +297,7 @@ def admin():
     conn = get_connection()
 
     if conn is None:
-        return """
-        <h2>Admin Dashboard</h2>
-        <p>Database not available (Render demo mode).</p>
-        """
+        return render_demo_mode("Admin Dashboard - Demo Mode")
 
     cursor = conn.cursor(dictionary=True)
 
@@ -358,7 +357,8 @@ def admin():
         )
 
     except Exception as e:
-        return f"Error loading admin dashboard: {e}"
+        flash(f"Error loading admin dashboard: {e}", "danger")
+        return render_demo_mode("Admin Dashboard - Demo Mode")
 
     finally:
         cursor.close()
