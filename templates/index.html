@@ -1,0 +1,125 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h3>Students</h3>
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student.student_id }}</td>
+                            <td>{{ student.name }}</td>
+                            <td>${{ student.balance }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h3>Books</h3>
+
+                <form method="GET" action="{{ url_for('index') }}" class="mb-3">
+                    <div class="row g-2">
+                        <div class="col-md-9">
+                            <input
+                                type="text"
+                                name="search"
+                                class="form-control"
+                                placeholder="Search by title or author"
+                                value="{{ search }}"
+                            >
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">Search</button>
+                        </div>
+                    </div>
+                </form>
+
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Seller</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for book in books %}
+                        <tr>
+                            <td>{{ book.book_id }}</td>
+                            <td>{{ book.title }}</td>
+                            <td>{{ book.author }}</td>
+                            <td>${{ book.price }}</td>
+                            <td>{{ book.stock }}</td>
+                            <td>{{ book.seller_name }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% if not books %}
+                <p class="mt-3 mb-0 text-dark">No books found for this search.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h3>Buy a Book</h3>
+        <form method="POST" action="{{ url_for('buy_book') }}">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Buyer</label>
+                    <select name="buyer_id" class="form-select" required>
+                        {% for student in students %}
+                        <option value="{{ student.student_id }}">
+                            {{ student.student_id }} - {{ student.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Book</label>
+                    <select name="book_id" class="form-select" required>
+                        {% for book in books %}
+                        <option value="{{ book.book_id }}">
+                            {{ book.book_id }} - {{ book.title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" name="quantity" class="form-control" value="1" min="1" required>
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Purchase</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

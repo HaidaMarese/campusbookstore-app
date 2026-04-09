@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusBookstore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container py-4">
+        <h1 class="text-center">CampusBookstore Transaction App</h1>
+        <p class="app-subtitle">
+            Safe textbook purchases with stock validation, balance updates, and transaction logging
+        </p>
+
+        <div class="text-center mb-4">
+            <a href="{{ url_for('index') }}" class="btn btn-light me-2">Home</a>
+
+            {% if session.get('user') %}
+                <a href="{{ url_for('history') }}" class="btn btn-light me-2">Transaction History</a>
+
+                {% if session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin') }}" class="btn btn-light me-2">Admin Dashboard</a>
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-light">Login</a>
+            {% endif %}
+        </div>
+
+        {% if session.get('user') %}
+        <div class="alert alert-info">
+            Logged in as <strong>{{ session.get('user') }}</strong>
+            {% if session.get('role') %}
+                ({{ session.get('role') }})
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="footer">
+            <p>Designed by <span>HaidaM</span> | CampusBookstore Database Project</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h3>Transaction History</h3>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Student</th>
+                    <th>Action</th>
+                    <th>Amount</th>
+                    <th>Time</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.log_id }}</td>
+                    <td>{{ log.name }}</td>
+                    <td>{{ log.action_type }}</td>
+                    <td>${{ log.amount }}</td>
+                    <td>{{ log.log_time }}</td>
+                    <td>{{ log.notes }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
